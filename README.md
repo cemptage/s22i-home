@@ -1,7 +1,8 @@
 # Hyperborea — S22i Home fork
 
 > **This fork adds** a console home screen (YouTube, Netflix, training apps), automatic
-> **Strava upload** of every ride, and install/restore scripts for the NordicTrack S22i.
+> **Strava upload** of every ride, **structured ERG workouts** (with Zwift .zwo / .erg / .mrc
+> import), and install/restore scripts for the NordicTrack S22i.
 > Start with [docs/s22i/SETUP.md](docs/s22i/SETUP.md); the reasoning is in
 > [docs/s22i/DESIGN.md](docs/s22i/DESIGN.md). Everything below is upstream Hyperborea's README.
 

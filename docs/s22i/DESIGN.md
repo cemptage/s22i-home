@@ -13,12 +13,12 @@ Zwift and other apps control the bike.
 | YouTube, Netflix and other apps | Home screen launcher with app tiles. The ride overlay floats over any app |
 | Upload workouts to Strava | New `:ecosystem:strava` module: OAuth, FIT upload, offline retry queue |
 | Zwift, MyWhoosh, Rouvy etc. | Bike broadcasts as a standard FTMS smart trainer over BLE and Wi-Fi (DirCon) |
-| Structured workouts | Hyperborea's program engine (intervals, ERG) |
+| Structured bike workouts | New `:ecosystem:workouts` module: % FTP workouts held in ERG, Zwift `.zwo` / `.erg` / `.mrc` import, built-in library |
 | Reversible | `restore-ifit.sh` re-enables iFit |
 
-Out of scope for v1: iFit's video classes and Google Maps routes (licensed content), and
-automatic incline from Zwift gradients. FTMS sim mode carries gradients, and Hyperborea's
-program engine is the place to add that later.
+Already handled upstream: when Zwift or another app sends a road gradient (FTMS sim mode),
+Hyperborea tilts the S22i to match. Out of scope: iFit's video classes and Google Maps routes,
+which are licensed content.
 
 ## How other projects talk to the bike
 
@@ -59,8 +59,11 @@ protocol fixes can be merged in.
 |---|---|---|
 | `:ecosystem:strava` | `ecosystem/strava/` | Pure Kotlin/JVM module that depends only on `:core`, with 21 unit tests. `StravaAuth` handles OAuth code exchange, refresh and refresh-token rotation, and treats a revoked token as disconnected. `StravaUploader` does the multipart FIT upload and polls for status, mapping duplicates, rate limits and bad files to outcomes. `StravaSync` is a persistent queue with exponential backoff (1 min up to 1 h). `OAuthCallbackServer` is a loopback-only redirect catcher. `RideUploadFactory` builds the FIT file, title and description |
 | `StravaManager` | `app/…/org/s22ihome/app/strava/` | Hilt singleton started by `HyperboreaService`. Queues every ride the recorder saves. Drains the queue right away and every 15 minutes |
+| Ride detail | `RideDetailScreen` / `RideDetailViewModel` (marked `s22i-home`) | Strava status per ride ("On Strava ✓", "Waiting to upload — offline", "Strava refused it: …") and an Upload to Strava button for manual upload or retry |
 | `StravaConnectActivity` | same | OAuth in a WebView (works with no browser installed) or in the system browser with the loopback callback (needed for Google/Apple sign-in) |
 | `HomeLauncherActivity` + `AppCatalog` | `app/…/org/s22ihome/app/launcher/` | Home screen: RIDE button, media and training tiles that prefer open-source clients, an All-apps drawer and the Strava panel |
+| `:ecosystem:workouts` | `ecosystem/workouts/` | Pure Kotlin/JVM, 16 unit tests. `ZwoParser` (XML with DTDs and external entities refused, since files come from the internet), `ErgParser` (.erg watts and .mrc %FTP, ramps and steps), `BuiltInWorkouts` (recovery, endurance, sweet spot 2×20, threshold 3×10, VO2 5×3, sprints, ramp test), `WorkoutPlayer` (clock-free state machine: targets, 3-2-1 countdowns, skip, ±5 % intensity, ramps sent in 5 W steps) |
+| `WorkoutController` + `WorkoutHud` | `app/…/org/s22ihome/app/workouts/` | Drives the bike in ERG from the player. The clock runs only while the ride is running and you're pedalling. Free-ride steps hand control back by writing a resistance level. It never sends 0 W, which latches the S22i brake at maximum. The display is a draggable floating panel with −5 % / +5 % / Skip / Stop |
 | Console scripts | `tools/s22i/` | `check-console.sh` (read-only capability report), `install.sh`, `restore-ifit.sh` |
 
 ### Key decisions
@@ -80,6 +83,11 @@ protocol fixes can be merged in.
 - **Metrics over media.** Hyperborea's overlay already appears whenever a ride is active and
   its own UI isn't showing. Launching Netflix from the home screen gives you metrics and
   resistance buttons on top without extra code.
+- **Workouts are stored as % of FTP.** That's how Zwift and most coaches write them, so one
+  file suits any rider. ERG files in absolute watts are converted using their own `FTP =`
+  line.
+- **Workout pauses when you stop pedalling.** Otherwise a phone call would silently eat an
+  interval. ERG with nobody pedalling is also pointless.
 - **Same package ID as upstream (`com.nettarion.hyperborea`).** The deploy scripts and iFit
   coexistence code depend on it. Different signing keys stop upstream releases from
   overwriting the fork, and self-update stays off unless you set `server.url`. To run both
@@ -100,7 +108,6 @@ protocol fixes can be merged in.
 
 1. Build and run on the bike, then fix whatever the first compile and run show. The Android
    code here hasn't been compiled because this environment has no Android SDK.
-2. Show "Uploaded ✓ / View on Strava" on the ride detail screen.
-3. Gradient-following mode: map FTMS sim-mode grade to the S22i's −10…+20 % incline.
-4. Import Zwift/TrainerRoad `.zwo` and `.erg` workouts into Hyperborea's program engine.
-5. Intervals.icu and TrainingPeaks upload, reusing the `StravaSync` queue design.
+2. Workouts: tie the HUD's steps to FIT laps so Strava shows each interval as a lap.
+3. Intervals.icu and TrainingPeaks upload, reusing the `StravaSync` queue design. Intervals.icu
+   could also sync planned workouts down to the bike.

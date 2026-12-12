@@ -58,6 +58,8 @@ import com.nettarion.hyperborea.ui.theme.HyperboreaTheme
 import dagger.hilt.android.AndroidEntryPoint
 import org.s22ihome.app.strava.StravaConnectActivity
 import org.s22ihome.app.strava.StravaManager
+import org.s22ihome.app.workouts.WorkoutController
+import org.s22ihome.app.workouts.WorkoutLibrary
 import javax.inject.Inject
 
 /**
@@ -71,21 +73,22 @@ import javax.inject.Inject
 class HomeLauncherActivity : ComponentActivity() {
 
     @Inject lateinit var strava: StravaManager
+    @Inject lateinit var workouts: WorkoutController
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
             HyperboreaTheme {
-                HomeScreen(strava)
+                HomeScreen(strava, workouts)
             }
         }
     }
 }
 
-private enum class Panel { HOME, ALL_APPS, STRAVA }
+private enum class Panel { HOME, ALL_APPS, STRAVA, WORKOUTS }
 
 @Composable
-private fun HomeScreen(strava: StravaManager) {
+private fun HomeScreen(strava: StravaManager, workouts: WorkoutController) {
     val ctx = LocalContext.current
     var panel by remember { mutableStateOf(Panel.HOME) }
     var missing by remember { mutableStateOf<AppTile?>(null) }
@@ -101,12 +104,14 @@ private fun HomeScreen(strava: StravaManager) {
                 },
                 onAllApps = { panel = Panel.ALL_APPS },
                 onStrava = { panel = Panel.STRAVA },
+                onWorkouts = { panel = Panel.WORKOUTS },
                 stravaLabel = strava.status.collectAsState().value.let {
                     if (it.connected) "Strava: ${it.athlete ?: "connected"}" else "Strava: not connected"
                 },
             )
             Panel.ALL_APPS -> AllApps(onBack = { panel = Panel.HOME })
             Panel.STRAVA -> StravaPanel(strava, onBack = { panel = Panel.HOME })
+            Panel.WORKOUTS -> WorkoutsPanel(workouts, onBack = { panel = Panel.HOME })
         }
     }
 
@@ -126,6 +131,7 @@ private fun HomeGrid(
     onTile: (AppTile) -> Unit,
     onAllApps: () -> Unit,
     onStrava: () -> Unit,
+    onWorkouts: () -> Unit,
     stravaLabel: String,
 ) {
     Column(Modifier.fillMaxSize()) {
@@ -140,6 +146,8 @@ private fun HomeGrid(
                 Text("Start a ride, then open any app — the metrics bar follows you.", color = Color(0xFFB0B8C4))
                 Spacer(Modifier.height(12.dp))
                 Row {
+                    Button(onClick = onWorkouts) { Text("Workouts") }
+                    Spacer(Modifier.width(12.dp))
                     OutlinedButton(onClick = onStrava) { Text(stravaLabel) }
                     Spacer(Modifier.width(12.dp))
                     OutlinedButton(onClick = onAllApps) { Text("All apps") }
@@ -286,6 +294,75 @@ private fun StravaPanel(strava: StravaManager, onBack: () -> Unit) {
                         Intent(ctx, StravaConnectActivity::class.java).putExtra(StravaConnectActivity.EXTRA_USE_BROWSER, true),
                     )
                 }, enabled = id.isNotBlank() && secret.isNotBlank()) { Text("Connect with browser (Google/Apple sign-in)") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WorkoutsPanel(controller: WorkoutController, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val entries = remember { WorkoutLibrary.load(ctx) }
+    val running by controller.state.collectAsState()
+    val ftp = remember { controller.ftpWatts() }
+    val ftpSet = remember { controller.hasFtpSet() }
+
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onBack) { Text("← Home") }
+            Spacer(Modifier.width(16.dp))
+            Text("Workouts", style = MaterialTheme.typography.headlineMedium, color = Color.White)
+            Spacer(Modifier.width(24.dp))
+            Text(
+                if (ftpSet) "Targets use your FTP: $ftp W" else "No FTP in your profile — using $ftp W. Set it in the Ride app's profile.",
+                color = if (ftpSet) Color(0xFFB0B8C4) else Color(0xFFFFB4A8),
+            )
+        }
+        running?.let { s ->
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Now: ${s.workoutName} (${s.status.name.lowercase()})", color = Color.White)
+                Spacer(Modifier.width(12.dp))
+                OutlinedButton(onClick = { controller.stop() }) { Text("Stop workout") }
+            }
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(
+            "Add your own: copy .zwo / .erg / .mrc files to ${WorkoutLibrary.folder(ctx).absolutePath}",
+            color = Color(0xFF6B7380), fontSize = 14.sp,
+        )
+        Spacer(Modifier.height(16.dp))
+        LazyVerticalGrid(columns = GridCells.Adaptive(360.dp), horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            items(entries) { entry ->
+                Column(
+                    Modifier
+                        .background(Color(0xFF1A2029), RoundedCornerShape(16.dp))
+                        .padding(16.dp),
+                ) {
+                    when (entry) {
+                        is WorkoutLibrary.Entry.Ready -> {
+                            val w = entry.workout
+                            Text(w.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                            Text(
+                                "${w.totalSeconds / 60} min · ~${w.estimatedTss} TSS · avg ${(w.averageFtp * ftp).toInt()} W" +
+                                    if (entry.fromFile) " · imported" else "",
+                                color = Color(0xFFB0B8C4),
+                            )
+                            if (w.description.isNotBlank()) Text(w.description, color = Color(0xFF8A94A3), maxLines = 2)
+                            Spacer(Modifier.height(10.dp))
+                            Button(onClick = {
+                                controller.start(w)
+                                // Go ride: the workout panel floats over whatever you open next.
+                                ctx.startSafely(Intent(ctx, MainActivity::class.java))
+                            }) { Text("Start") }
+                        }
+                        is WorkoutLibrary.Entry.Broken -> {
+                            Text(entry.fileName, color = Color.White, fontSize = 20.sp)
+                            Text("Couldn't read: ${entry.error}", color = Color(0xFFFFB4A8))
+                        }
+                    }
+                }
             }
         }
     }

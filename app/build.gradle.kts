@@ -203,6 +203,7 @@ dependencies {
     implementation(project(":ecosystem:ifit"))
     implementation(project(":sensor:hrm"))
     implementation(project(":ecosystem:strava"))
+    implementation(project(":ecosystem:workouts"))
 
     implementation(libs.coroutines.android)
     implementation(platform(libs.compose.bom))

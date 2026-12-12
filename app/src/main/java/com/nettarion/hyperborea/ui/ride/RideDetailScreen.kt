@@ -64,6 +64,7 @@ fun RideDetailScreen(
     val derived by viewModel.derivedMetrics.collectAsStateWithLifecycle()
     val useImperial by viewModel.useImperial.collectAsStateWithLifecycle()
     val exportResult by viewModel.exportResult.collectAsStateWithLifecycle()
+    val stravaStatus by viewModel.stravaStatus.collectAsStateWithLifecycle() // s22i-home
     val colors = LocalHyperboreaColors.current
 
     Box(
@@ -95,6 +96,8 @@ fun RideDetailScreen(
                     samples = samples,
                     useImperial = useImperial,
                     onExport = viewModel::exportFit,
+                    stravaStatus = stravaStatus,
+                    onStravaUpload = viewModel::uploadToStrava,
                 )
             }
         }
@@ -158,6 +161,8 @@ private fun RowScope.StatsPanel(
     samples: List<WorkoutSample>,
     useImperial: Boolean,
     onExport: () -> Unit,
+    stravaStatus: org.s22ihome.app.strava.StravaManager.RideStatus? = null,
+    onStravaUpload: () -> Unit = {},
 ) {
     val colors = LocalHyperboreaColors.current
     Column(
@@ -181,6 +186,23 @@ private fun RowScope.StatsPanel(
             colors = ButtonDefaults.buttonColors(containerColor = ElectricBlue),
         ) {
             Text("Export FIT", fontSize = 14.sp)
+        }
+
+        // s22i-home: Strava upload status / manual upload.
+        stravaStatus?.let { status ->
+            Spacer(Modifier.height(12.dp))
+            Text(status.text, color = colors.textMedium, fontSize = 13.sp)
+            if (status.canUpload) {
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = onStravaUpload,
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = androidx.compose.ui.graphics.Color(0xFFFC4C02)),
+                ) {
+                    Text("Upload to Strava", fontSize = 14.sp)
+                }
+            }
         }
     }
 }

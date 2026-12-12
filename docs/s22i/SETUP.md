@@ -36,7 +36,7 @@ cp local.properties.example local.properties   # then set sdk.dir (and Strava ke
 ```
 
 ```bash
-./gradlew :ecosystem:strava:test :core:test
+./gradlew :ecosystem:strava:test :ecosystem:workouts:test :core:test
 ```
 
 ```bash
@@ -73,6 +73,19 @@ the home screen and connect.
   buttons or the physical buttons on the handlebars.
 - **Ride while watching:** start a ride, press Home, open Netflix or YouTube. The metrics bar
   floats on top with ± buttons. Drag it wherever you like.
+- **Structured workouts:** set your FTP in your profile first (the Ride app's profile screen),
+  then Home → Workouts → Start. The bike holds each target wattage (ERG), with a 3-2-1 beep
+  before each change. A floating panel shows target, time left and what's next, with
+  −5 % / +5 % / Skip / Stop. It also works over Netflix. Stop pedalling and the workout
+  pauses. To add your own `.zwo` (Zwift, whatsonzwift.com) or `.erg` / `.mrc` (TrainerRoad,
+  Golden Cheetah) files:
+
+  ```bash
+  adb push "My Workout.zwo" /sdcard/Android/data/com.nettarion.hyperborea/files/workouts/
+  ```
+
+  Don't run a workout while Zwift is controlling the bike, because both would set the
+  resistance.
 - **Zwift or MyWhoosh on another device:** pair with "Hyperborea" in the app's Bluetooth
   power/controllable trainer list, or use Wahoo DirectConnect on the same Wi-Fi network.
 - **Finishing:** stop the ride. It's saved, then uploaded to Strava as an indoor ride titled

@@ -42,6 +42,7 @@ class HyperboreaService : Service() {
 
     @Inject lateinit var programController: com.nettarion.hyperborea.program.ProgramController
     @Inject lateinit var stravaManager: org.s22ihome.app.strava.StravaManager
+    @Inject lateinit var workoutHud: org.s22ihome.app.workouts.WorkoutHud
 
     private var stateObserverJob: Job? = null
     private var programNotificationJob: Job? = null
@@ -75,6 +76,7 @@ class HyperboreaService : Service() {
         )
         programController.startMonitoring()
         stravaManager.start() // s22i-home: auto-upload saved rides to Strava
+        workoutHud.start() // s22i-home: floating panel for structured bike workouts
         orchestrator.startProbing()
         scope.launch {
             broadcastManager.start()

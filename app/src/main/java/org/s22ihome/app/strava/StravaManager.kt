@@ -120,6 +120,26 @@ class StravaManager @Inject constructor(
 
     fun uploadStatus(rideId: Long): LedgerEntry? = sync.status(rideId)
 
+    /** One line for a ride's detail screen, plus whether an Upload button makes sense. */
+    data class RideStatus(val text: String, val canUpload: Boolean, val activityUrl: String? = null)
+
+    fun rideStatus(rideId: Long): RideStatus {
+        if (!auth.isConnected) return RideStatus("Strava: not connected (Home → Strava)", canUpload = false)
+        val e = sync.status(rideId) ?: return RideStatus("Not on Strava yet", canUpload = true)
+        return when (e.state) {
+            LedgerEntry.State.DONE -> RideStatus(
+                "On Strava ✓" + (e.message?.let { " ($it)" } ?: ""),
+                canUpload = false,
+                activityUrl = e.activityId?.let { StravaSync.activityUrl(it) },
+            )
+            LedgerEntry.State.PROCESSING -> RideStatus("Uploading — Strava is processing it", canUpload = false)
+            LedgerEntry.State.PENDING -> RideStatus(
+                "Waiting to upload" + (e.message?.let { " — $it" } ?: ""), canUpload = true,
+            )
+            LedgerEntry.State.FAILED -> RideStatus("Strava refused it: ${e.message ?: "unknown error"}", canUpload = true)
+        }
+    }
+
     /** Manual "Upload to Strava" from a ride's detail screen (also retries a failed one). */
     fun uploadRide(rideId: Long) {
         scope.launch(Dispatchers.IO) {

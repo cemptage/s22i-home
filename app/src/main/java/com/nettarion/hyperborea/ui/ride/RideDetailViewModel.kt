@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -35,6 +36,7 @@ class RideDetailViewModel @Inject constructor(
     private val userPreferences: UserPreferences,
     private val logger: AppLogger,
     @param:ApplicationContext private val context: Context,
+    private val strava: org.s22ihome.app.strava.StravaManager, // s22i-home
 ) : ViewModel() {
 
     private val fitExporter = FitExporter(context, logger)
@@ -81,6 +83,16 @@ class RideDetailViewModel @Inject constructor(
                 _exportResult.value = ExportResult(null, error = "Export failed: ${e.message}")
             }
         }
+    }
+
+    // s22i-home: Strava status for this ride; refreshes as uploads progress.
+    val stravaStatus: StateFlow<org.s22ihome.app.strava.StravaManager.RideStatus?> =
+        combine(_rideId.filterNotNull(), strava.uploadsVersion, strava.status) { id, _, _ -> strava.rideStatus(id) }
+            .flowOn(Dispatchers.IO) // reads the token and ledger files
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun uploadToStrava() {
+        _rideId.value?.let { strava.uploadRide(it) }
     }
 
     fun dismissExportResult() {
