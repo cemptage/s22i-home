@@ -41,6 +41,7 @@ class HyperboreaService : Service() {
     @Inject lateinit var appVisibility: com.nettarion.hyperborea.platform.AppVisibility
 
     @Inject lateinit var programController: com.nettarion.hyperborea.program.ProgramController
+    @Inject lateinit var stravaManager: org.s22ihome.app.strava.StravaManager
 
     private var stateObserverJob: Job? = null
     private var programNotificationJob: Job? = null
@@ -73,6 +74,7 @@ class HyperboreaService : Service() {
             },
         )
         programController.startMonitoring()
+        stravaManager.start() // s22i-home: auto-upload saved rides to Strava
         orchestrator.startProbing()
         scope.launch {
             broadcastManager.start()

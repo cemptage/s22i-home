@@ -21,3 +21,10 @@ sdk.dir=/path/to/Android/Sdk
 #                   (e.g. an object-storage bucket).
 #server.url=https://updates.example.com
 #r2.base.url=https://files.example.com
+
+# --- s22i-home: Strava upload (optional) ---
+# Create your own API application at https://www.strava.com/settings/api and set its
+# "Authorization Callback Domain" to: localhost
+# These can also be entered on the bike (Home → Strava), which overrides the values here.
+#strava.client.id=12345
+#strava.client.secret=0123456789abcdef0123456789abcdef01234567

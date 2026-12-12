@@ -96,6 +96,11 @@ val r2BaseUrl = localProperties.getProperty("r2.base.url")
     ?: findProperty("r2.base.url") as String?
     ?: ""
 
+// s22i-home: your own Strava API app (https://www.strava.com/settings/api). Optional — the
+// launcher's Strava screen also accepts them at runtime, which overrides these.
+val stravaClientId = localProperties.getProperty("strava.client.id") ?: ""
+val stravaClientSecret = localProperties.getProperty("strava.client.secret") ?: ""
+
 val versionNameProp = findProperty("appVersionName") as String
 val versionParts = versionNameProp.split(".").map { it.toInt() }
 require(versionParts.size == 3) { "appVersionName must be MAJOR.MINOR.PATCH, got: $versionNameProp" }
@@ -114,6 +119,8 @@ android {
 
         buildConfigField("String", "SERVER_URL", "\"$serverUrl\"")
         buildConfigField("String", "R2_BASE_URL", "\"$r2BaseUrl\"")
+        buildConfigField("String", "STRAVA_CLIENT_ID", "\"$stravaClientId\"")
+        buildConfigField("String", "STRAVA_CLIENT_SECRET", "\"$stravaClientSecret\"")
 
         val gitHash = providers.exec { commandLine("git", "rev-parse", "--short", "HEAD") }
             .standardOutput.asText.get().trim()
@@ -195,6 +202,7 @@ dependencies {
     implementation(project(":broadcast:wifi"))
     implementation(project(":ecosystem:ifit"))
     implementation(project(":sensor:hrm"))
+    implementation(project(":ecosystem:strava"))
 
     implementation(libs.coroutines.android)
     implementation(platform(libs.compose.bom))

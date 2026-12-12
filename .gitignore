@@ -32,8 +32,10 @@ release.jks
 
 # Local-only directories (not part of the repository)
 iFit/
-docs/
-tools/
+docs/*
+!docs/s22i/
+tools/*
+!tools/s22i/
 MyWoosh/
 extra-apps/
 
@@ -56,3 +58,4 @@ valinor-experiment/
 # OS
 .DS_Store
 Thumbs.db
+tools/s22i/state/

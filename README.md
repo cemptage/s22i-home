@@ -1,4 +1,10 @@
-# Hyperborea
+# Hyperborea — S22i Home fork
+
+> **This fork adds** a console home screen (YouTube, Netflix, training apps), automatic
+> **Strava upload** of every ride, and install/restore scripts for the NordicTrack S22i.
+> Start with [docs/s22i/SETUP.md](docs/s22i/SETUP.md); the reasoning is in
+> [docs/s22i/DESIGN.md](docs/s22i/DESIGN.md). Everything below is upstream Hyperborea's README.
+
 
 Hyperborea is an Android app that bridges ICON Fitness exercise equipment to Zwift and other
 fitness platforms. It reads live exercise data from the equipment's console over USB serial using

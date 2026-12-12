@@ -15,6 +15,15 @@
         <package android:name="com.ifit.rivendell" />
         <package android:name="com.ifit.mithlond" />
         <package android:name="com.ifit.launcher" />
+        <!-- s22i-home launcher: see installed apps (YouTube, Netflix, Zwift…) on API 30+. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
     </queries>
 
     <!-- Bluetooth: dual permission model. API 31+ uses the runtime BLUETOOTH_* perms
@@ -120,6 +129,36 @@
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/usb_device_filter" />
         </activity>
+
+        <!-- s22i-home: the console home screen. install.sh makes it the HOME activity. -->
+        <activity
+            android:name="org.s22ihome.app.launcher.HomeLauncherActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape"
+            android:stateNotNeeded="true"
+            android:clearTaskOnLaunch="true"
+            android:excludeFromRecents="true"
+            android:label="S22i Home"
+            android:theme="@style/Theme.Hyperborea"
+            tools:ignore="DiscouragedApi">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- s22i-home: Strava OAuth consent (WebView, or browser + loopback callback). -->
+        <activity
+            android:name="org.s22ihome.app.strava.StravaConnectActivity"
+            android:exported="false"
+            android:launchMode="singleTop"
+            android:theme="@style/Theme.Hyperborea" />
 
         <service
             android:name=".HyperboreaService"
